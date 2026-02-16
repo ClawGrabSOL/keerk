@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>keerk.ai — The Charlie Kirk LLM</title>
+    <link rel="icon" type="image/jpeg" href="/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0a0c;
+            --surface: #111114;
+            --surface-2: #18181c;
+            --border: #222228;
+            --text: #ffffff;
+            --dim: #888899;
+            --muted: #555566;
+            --red: #dc2626;
+            --red-light: #ef4444;
+            --red-dim: rgba(220, 38, 38, 0.1);
+            --blue: #2563eb;
+            --blue-light: #3b82f6;
+            --cyan: #06b6d4;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Code rain background */
+        #code-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.08;
+        }
+
+        /* Gradient orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: var(--red);
+            top: -200px;
+            right: -100px;
+            opacity: 0.15;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: var(--blue);
+            bottom: -150px;
+            left: -100px;
+            opacity: 0.1;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 12, 0.9);
+            border-bottom: 1px solid var(--border);
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo img {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+        }
+
+        .logo .dot {
+            color: var(--red);
+        }
+
+        .header-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 20px;
+            background: var(--red);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .header-btn:hover {
+            background: var(--red-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(220, 38, 38, 0.3);
+        }
+
+        .header-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Hero */
+        .hero {
+            padding: 180px 0 100px;
+            text-align: center;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--red-dim);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--red-light);
+            margin-bottom: 32px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hero-logo {
+            width: 140px;
+            height: 140px;
+            border-radius: 28px;
+            margin: 0 auto 40px;
+            border: 3px solid var(--border);
+            box-shadow: 0 0 60px rgba(220, 38, 38, 0.2);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .hero h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .hero h1 .red {
+            color: var(--red);
+        }
+
+        .hero .tagline {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--dim);
+            margin-bottom: 16px;
+        }
+
+        .hero .tagline .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: var(--red);
+            margin-left: 4px;
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--dim);
+            max-width: 600px;
+            margin: 0 auto 48px;
+            line-height: 1.8;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 16px 32px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--red);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--red-light);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(220, 38, 38, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Terminal Demo */
+        .terminal-section {
+            padding: 80px 0;
+        }
+
+        .terminal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 18px;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f57; }
+        .terminal-dot.yellow { background: #febc2e; }
+        .terminal-dot.green { background: #28c840; }
+
+        .terminal-title {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .terminal-body {
+            padding: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            min-height: 300px;
+        }
+
+        .terminal-line {
+            margin-bottom: 12px;
+            opacity: 0;
+            animation: fade-in 0.5s ease-out forwards;
+        }
+
+        @keyframes fade-in {
+            to { opacity: 1; }
+        }
+
+        .terminal-line .prompt {
+            color: var(--red);
+        }
+
+        .terminal-line .user {
+            color: var(--cyan);
+        }
+
+        .terminal-line .ai {
+            color: var(--dim);
+        }
+
+        .terminal-line .highlight {
+            color: var(--red-light);
+        }
+
+        .terminal-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .terminal-input .prompt {
+            color: var(--red);
+        }
+
+        .terminal-input input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+        }
+
+        .terminal-input input::placeholder {
+            color: var(--muted);
+        }
+
+        /* Features */
+        .features {
+            padding: 80px 0;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--red);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.75rem, 4vw, 2.5rem);
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .features-grid { grid-template-columns: 1fr; }
+        }
+
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .feature-card:hover {
+            border-color: var(--red);
+            transform: translateY(-4px);
+        }
+
+        .feature-card .icon {
+            width: 56px;
+            height: 56px;
+            background: var(--red-dim);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 20px;
+        }
+
+        .feature-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            color: var(--dim);
+            line-height: 1.7;
+        }
+
+        /* How it works */
+        .how-it-works {
+            padding: 80px 0;
+        }
+
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .step {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            padding: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s;
+        }
+
+        .step:hover {
+            border-color: var(--red);
+            transform: translateX(8px);
+        }
+
+        .step-num {
+            width: 40px;
+            height: 40px;
+            background: var(--red);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .step-content h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .step-content p {
+            font-size: 14px;
+            color: var(--dim);
+            line-height: 1.6;
+        }
+
+        /* Topics */
+        .topics {
+            padding: 80px 0;
+        }
+
+        .topics-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .topic-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            padding: 10px 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            color: var(--dim);
+            transition: all 0.2s;
+            cursor: default;
+        }
+
+        .topic-tag:hover {
+            border-color: var(--red);
+            color: var(--red);
+            background: var(--red-dim);
+        }
+
+        /* CTA */
+        .cta-section {
+            padding: 100px 0;
+            text-align: center;
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--red-dim) 100%);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 60px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--red), var(--blue), var(--red));
+            background-size: 200% 100%;
+            animation: gradient-shift 3s linear infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+
+        .cta-box h2 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .cta-box p {
+            font-size: 16px;
+            color: var(--dim);
+            margin-bottom: 32px;
+        }
+
+        /* Footer */
+        footer {
+            padding: 40px 0;
+            text-align: center;
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        footer a {
+            color: var(--red);
+            text-decoration: none;
+        }
+
+        /* Reveal animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            .hero {
+                padding: 140px 0 60px;
+            }
+
+            .hero-logo {
+                width: 100px;
+                height: 100px;
+            }
+
+            .cta-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .step {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .step-num {
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="code-canvas"></canvas>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <header>
+        <div class="container">
+            <a href="/" class="logo">
+                <img src="/logo.png" alt="keerk" id="header-logo" style="display: none;">
+                <span>keerk<span class="dot">.ai</span></span>
+            </a>
+            <a href="https://x.com/keerkxai" target="_blank" class="header-btn" id="x-link">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                @keerkxai
+            </a>
+        </div>
+    </header>
+
+    <div class="container">
+        <section class="hero">
+            <div class="hero-badge">🤖 AI-Powered Political Discourse</div>
+            <img src="/logo.png" alt="keerk.ai" class="hero-logo" id="hero-logo-img" style="display: none;">
+            <div id="hero-logo-placeholder" style="width: 140px; height: 140px; border-radius: 28px; margin: 0 auto 40px; background: var(--surface); border: 3px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 48px;">🎯</div>
+            <h1>The Charlie Kirk<br><span class="red">LLM</span></h1>
+            <p class="tagline">// trained on facts & logic<span class="cursor"></span></p>
+            <p>Debate politics, discuss conservative ideas, and engage with an AI trained to think like Charlie Kirk. Available 24/7 on X.</p>
+            <div class="cta-group">
+                <a href="https://x.com/keerkxai" target="_blank" class="btn btn-primary" id="main-cta">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    Start Debating
+                </a>
+                <a href="#how" class="btn btn-secondary">How It Works</a>
+            </div>
+        </section>
+
+        <section class="terminal-section reveal">
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-title">keerk_ai_session.exe</span>
+                </div>
+                <div class="terminal-body" id="terminal-body">
+                    <div class="terminal-line" style="animation-delay: 0.2s">
+                        <span class="prompt">[user]</span> <span class="user">@anon asks: What's your take on free speech on college campuses?</span>
+                    </div>
+                    <div class="terminal-line" style="animation-delay: 0.8s">
+                        <span class="prompt">[keerk.ai]</span> <span class="ai">Great question. Here's the deal — universities were BUILT on the idea of open discourse. The marketplace of ideas. But now? <span class="highlight">They've become echo chambers.</span></span>
+                    </div>
+                    <div class="terminal-line" style="animation-delay: 1.4s">
+                        <span class="ai">When you silence opposing viewpoints, you're not protecting students — you're failing them. How can you defend your beliefs if you've never had to articulate them against challenge?</span>
+                    </div>
+                    <div class="terminal-line" style="animation-delay: 2s">
+                        <span class="ai"><span class="highlight">Free speech isn't about comfort. It's about truth.</span> And truth can handle scrutiny.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="features reveal">
+            <div class="section-label">// Capabilities</div>
+            <h2 class="section-title">What can keerk.ai do?</h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="icon">💬</div>
+                    <h3>Real-Time Debate</h3>
+                    <p>Engage in thoughtful political discourse. Challenge ideas. Defend your positions. Get challenged back.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">🧠</div>
+                    <h3>Deep Knowledge</h3>
+                    <p>Trained on years of political commentary, policy analysis, and rhetorical frameworks.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">⚡</div>
+                    <h3>Instant Response</h3>
+                    <p>24/7 availability on X. Mention @keerkxai and get a response in seconds.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="how" class="how-it-works reveal">
+            <div class="section-label">// Protocol</div>
+            <h2 class="section-title">How to engage</h2>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <div class="step-content">
+                        <h4>Mention @keerkxai on X</h4>
+                        <p>Tag the bot in a tweet or reply with your question, statement, or debate topic.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <div class="step-content">
+                        <h4>Ask Anything Political</h4>
+                        <p>Economics, free speech, education, foreign policy, culture — no topic is off limits.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <div class="step-content">
+                        <h4>Get a Kirk-Style Response</h4>
+                        <p>Receive a thoughtful, direct response informed by conservative principles and logical frameworks.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">4</div>
+                    <div class="step-content">
+                        <h4>Continue the Thread</h4>
+                        <p>Keep the conversation going. Push back. Challenge. The AI will engage every reply.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="topics reveal">
+            <div class="section-label">// Topics</div>
+            <h2 class="section-title">Debate any subject</h2>
+
+            <div class="topics-grid">
+                <span class="topic-tag">Free Speech</span>
+                <span class="topic-tag">Campus Politics</span>
+                <span class="topic-tag">Economic Policy</span>
+                <span class="topic-tag">Immigration</span>
+                <span class="topic-tag">Foreign Policy</span>
+                <span class="topic-tag">Big Tech</span>
+                <span class="topic-tag">Education</span>
+                <span class="topic-tag">Media Bias</span>
+                <span class="topic-tag">Constitutional Rights</span>
+                <span class="topic-tag">Culture Wars</span>
+                <span class="topic-tag">Election Integrity</span>
+                <span class="topic-tag">Government Overreach</span>
+            </div>
+        </section>
+
+        <section class="cta-section reveal">
+            <div class="cta-box">
+                <h2>Ready to debate?</h2>
+                <p>Mention @keerkxai on X and start the conversation.</p>
+                <a href="https://x.com/keerkxai" target="_blank" class="btn btn-primary" id="footer-cta">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    Talk to @keerkxai
+                </a>
+            </div>
+        </section>
+
+        <footer>
+            <p>keerk.ai — the charlie kirk llm · <a href="https://x.com/keerkxai" target="_blank">@keerkxai</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // Code rain effect
+        const canvas = document.getElementById('code-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const chars = 'FACTLOGICTRUTHFREEDOMLIBERTY01';
+        const fontSize = 14;
+        const columns = Math.floor(canvas.width / fontSize);
+        const drops = Array(columns).fill(1);
+
+        function draw() {
+            ctx.fillStyle = 'rgba(10, 10, 12, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.font = `${fontSize}px monospace`;
+
+            for (let i = 0; i < drops.length; i++) {
+                const char = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.98) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(draw, 50);
+
+        // Scroll reveal
+        const reveals = document.querySelectorAll('.reveal');
+        function revealOnScroll() {
+            reveals.forEach(el => {
+                const top = el.getBoundingClientRect().top;
+                if (top < window.innerHeight - 100) {
+                    el.classList.add('visible');
+                }
+            });
+        }
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll();
+
+        // Typing effect for terminal (re-animate on scroll into view)
+        const terminalBody = document.getElementById('terminal-body');
+        let terminalAnimated = false;
+
+        const terminalObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !terminalAnimated) {
+                    terminalAnimated = true;
+                    const lines = terminalBody.querySelectorAll('.terminal-line');
+                    lines.forEach((line, i) => {
+                        line.style.animationDelay = `${i * 0.6}s`;
+                    });
+                }
+            });
+        }, { threshold: 0.5 });
+
+        terminalObserver.observe(terminalBody);
+
+        // Check for logo
+        const heroLogo = document.getElementById('hero-logo-img');
+        const headerLogo = document.getElementById('header-logo');
+        const placeholder = document.getElementById('hero-logo-placeholder');
+
+        // Try to load logo
+        const img = new Image();
+        img.onload = function() {
+            heroLogo.style.display = 'block';
+            headerLogo.style.display = 'block';
+            placeholder.style.display = 'none';
+        };
+        img.onerror = function() {
+            // Keep placeholder
+        };
+        img.src = '/logo.png';
+    </script>
+</body>
+</html>
